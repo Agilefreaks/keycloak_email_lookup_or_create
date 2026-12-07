@@ -111,6 +111,18 @@ class EmailLookupOrCreateDirectGrantTest {
   }
 
   @Test
+  void rejectsAnAddressTheMailerCannotSendTo() {
+    formData.putSingle("username", "real@!example.com");
+
+    auth.authenticate(ctx);
+
+    Response response = captureFailure(AuthenticationFlowError.INVALID_USER);
+    assertEquals(400, response.getStatus());
+    assertEquals("invalid_request", body(response).getError());
+    verify(users, never()).addUser(any(), anyString());
+  }
+
+  @Test
   void neverRendersAFormInADirectGrantFlow() {
     formData.putSingle("username", "not-an-email");
 

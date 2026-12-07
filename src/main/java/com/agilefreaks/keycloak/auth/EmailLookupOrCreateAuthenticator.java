@@ -1,5 +1,7 @@
 package com.agilefreaks.keycloak.auth;
 
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
@@ -99,7 +101,7 @@ public class EmailLookupOrCreateAuthenticator implements Authenticator {
     }
 
     String email = normalize(formData.getFirst(FIELD));
-    if (!Validation.isEmailValid(email)) {
+    if (!mailable(email)) {
       context.challenge(loginForm(context, Messages.INVALID_EMAIL));
       return;
     }
@@ -132,7 +134,7 @@ public class EmailLookupOrCreateAuthenticator implements Authenticator {
           OAuthErrorException.INVALID_REQUEST, "Missing parameter: " + FIELD);
       return;
     }
-    if (!Validation.isEmailValid(email)) {
+    if (!mailable(email)) {
       refuse(context, Errors.INVALID_REQUEST, AuthenticationFlowError.INVALID_USER,
           OAuthErrorException.INVALID_REQUEST, "Invalid email address");
       return;
@@ -254,6 +256,19 @@ public class EmailLookupOrCreateAuthenticator implements Authenticator {
   private static UserModel lookup(UserProvider users, RealmModel realm, String email) {
     UserModel user = users.getUserByEmail(realm, email);
     return user != null ? user : users.getUserByUsername(realm, email);
+  }
+
+  /** Keycloak's validator passes addresses its own mailer then refuses, e.g. {@code a@!b.com}. */
+  private static boolean mailable(String email) {
+    if (!Validation.isEmailValid(email)) {
+      return false;
+    }
+    try {
+      new InternetAddress(email);
+      return true;
+    } catch (AddressException e) {
+      return false;
+    }
   }
 
   /** Locale-independent: a Turkish default locale maps I to a dotless i. Null becomes empty. */
