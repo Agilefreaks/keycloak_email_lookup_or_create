@@ -142,6 +142,16 @@ class EmailLookupOrCreateAuthenticatorTest {
   }
 
   @Test
+  void action_rejectsAnAddressTheMailerCannotSendTo_noCreate() {
+    formData.putSingle("username", "real@!example.com");
+
+    auth.action(ctx);
+
+    verify(form).setErrors(any());
+    verifyRejected();
+  }
+
+  @Test
   void action_rejectsMissingEmail() {
     auth.action(ctx);
 
